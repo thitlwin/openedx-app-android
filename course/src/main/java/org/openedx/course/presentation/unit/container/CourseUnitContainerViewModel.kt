@@ -211,7 +211,7 @@ class CourseUnitContainerViewModel(
 
         return when {
             descendantBlocks.any { it.isProblemBlock } -> BlockType.PROBLEM
-            descendantBlocks.any { it.isVideoBlock } -> BlockType.VIDEO
+            descendantBlocks.any { it.isVideoBlock || it.isCloudflareStreamBlock } -> BlockType.VIDEO
             descendantBlocks.any { it.isDiscussionBlock } -> BlockType.DISCUSSION
             else -> BlockType.OTHERS
         }
@@ -330,7 +330,8 @@ class CourseUnitContainerViewModel(
         _unitsListShowed.value = isVisible
     }
 
-    fun getAllVideoBlocks(): List<Block> = blocks.filter { it.type == BlockType.VIDEO }
+    fun getAllVideoBlocks(): List<Block> =
+        blocks.filter { it.isVideoBlock || it.isCloudflareStreamBlock }
 
     fun setSelectedVideoBlock(videoBlock: Block) {
         // Find the parent vertical block for this video

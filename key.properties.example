@@ -1,0 +1,8 @@
+# Copy to key.properties and fill in values.
+# Never commit key.properties or the *.jks keystore (both are gitignored).
+#
+# storeFile is relative to the project root (openedx-app-android/), or an absolute path.
+storePassword=YOUR_STORE_PASSWORD
+keyPassword=YOUR_KEY_PASSWORD
+keyAlias=upload
+storeFile=./upload-keystore.jks

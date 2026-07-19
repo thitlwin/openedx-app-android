@@ -103,6 +103,9 @@
     public static ** valueOf(java.lang.String);
 }
 
+# BlockType is resolved at runtime from API strings (e.g. cloudflare-stream).
+-keep enum org.openedx.core.BlockType { *; }
+
 ##---------------Begin: proguard configuration for Kotlin Coroutines  ----------
 # Keep all coroutine-related classes and methods
 -keep class kotlinx.coroutines.** { *; }

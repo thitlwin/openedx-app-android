@@ -221,7 +221,8 @@ class CourseVideoViewModel(
                 block.id in sequentialBlock.descendants
             }
             val videoBlocks = blocks.filter { block ->
-                verticalBlocks.any { vertical -> block.id in vertical.descendants } && block.type == BlockType.VIDEO
+                verticalBlocks.any { vertical -> block.id in vertical.descendants } &&
+                    (block.isVideoBlock || block.isCloudflareStreamBlock)
             }
             addToSubSections(chapterBlock, sequentialBlock)
             addToVideo(chapterBlock, videoBlocks)

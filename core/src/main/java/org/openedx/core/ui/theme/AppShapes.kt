@@ -5,6 +5,7 @@ import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Shapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 
 data class AppShapes(
     val material: Shapes,
@@ -19,6 +20,10 @@ data class AppShapes(
     val dialogShape: CornerBasedShape,
     val videoPreviewShape: CornerBasedShape,
 )
+
+internal val LocalShapes = staticCompositionLocalOf {
+    defaultAppShapes
+}
 
 val MaterialTheme.appShapes: AppShapes
     @Composable

@@ -115,6 +115,15 @@ data class Block(
         }
 
     val isVideoBlock get() = type == BlockType.VIDEO
+
+    val isCloudflareStreamBlock get() = type == BlockType.CLOUDFLARE_STREAM
+
+    /** Native HLS playback (Open edX video or Cloudflare Stream via mobile API). */
+    val hasPlayableVideo: Boolean
+        get() {
+            val encoded = studentViewData?.encodedVideos ?: return false
+            return encoded.hasVideoUrl || encoded.hasYoutubeUrl
+        }
     val isDiscussionBlock get() = type == BlockType.DISCUSSION
     val isHTMLBlock get() = type == BlockType.HTML
     val isProblemBlock get() = type == BlockType.PROBLEM

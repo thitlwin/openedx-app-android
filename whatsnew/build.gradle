@@ -11,7 +11,6 @@ android {
 
     defaultConfig {
         minSdk min_sdk_version
-        targetSdk target_sdk_version
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles "consumer-rules.pro"
@@ -61,5 +60,11 @@ android {
         testImplementation "org.jetbrains.kotlinx:kotlinx-coroutines-test:$kotlinx_coroutines_test_version"
         androidTestImplementation "androidx.test.ext:junit:$test_ext_version"
         androidTestImplementation "androidx.test.espresso:espresso-core:$espresso_version"
+    }
+    lint {
+        targetSdk 36
+    }
+    testOptions {
+        targetSdk 36
     }
 }

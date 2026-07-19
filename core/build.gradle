@@ -26,7 +26,6 @@ android {
 
     defaultConfig {
         minSdk min_sdk_version
-        targetSdk target_sdk_version
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles "consumer-rules.pro"
@@ -89,6 +88,12 @@ android {
         viewBinding true
         compose true
         buildConfig true
+    }
+    lint {
+        targetSdk 36
+    }
+    testOptions {
+        targetSdk 36
     }
 }
 

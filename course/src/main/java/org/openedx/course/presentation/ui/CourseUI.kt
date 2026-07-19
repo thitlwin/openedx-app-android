@@ -77,6 +77,8 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -687,7 +689,7 @@ fun CourseVideoSection(
         ) {
             items(videoBlocks) { block ->
                 val localProgress = progress[block.id]
-                val progress = localProgress ?: if (block.isCompleted()) {
+                val progressValue = localProgress ?: if (block.isCompleted()) {
                     1f
                 } else {
                     0f
@@ -699,7 +701,7 @@ fun CourseVideoSection(
                         .clip(MaterialTheme.appShapes.videoPreviewShape),
                     videoBlock = block,
                     preview = preview[block.id],
-                    progress = progress,
+                    progress = progressValue,
                     onClick = {
                         onVideoClick(block)
                     }
@@ -724,7 +726,7 @@ fun CourseVideoItem(
     borderColor: Color? = null,
     borderWidth: Dp = 3.dp,
 ) {
-    val borderColor = borderColor ?: if (videoBlock.isCompleted()) {
+    val currentBorderColor = borderColor ?: if (videoBlock.isCompleted()) {
         MaterialTheme.appColors.successGreen
     } else {
         Color.Transparent
@@ -734,7 +736,7 @@ fun CourseVideoItem(
             .clip(MaterialTheme.appShapes.videoPreviewShape)
             .border(
                 width = borderWidth,
-                color = borderColor,
+                color = currentBorderColor,
                 shape = MaterialTheme.appShapes.videoPreviewShape
             )
             .clickable { onClick() }
@@ -795,7 +797,7 @@ fun CourseVideoItem(
                     .align(Alignment.BottomCenter),
                 contentAlignment = Alignment.Center
             ) {
-                if (progress > 0.0f) {
+                if (progress > 0.0f && !progress.isNaN()) {
                     LinearProgressIndicator(
                         modifier = progressModifier
                             .fillMaxWidth()
@@ -980,7 +982,10 @@ fun CourseSection(
     // Section progress
     val completedCount = subSections?.count { it.isCompleted() } ?: 0
     val totalCount = subSections?.size ?: 0
-    val progress = progress ?: if (totalCount > 0) completedCount.toFloat() / totalCount else 0f
+    var sectionProgress = progress ?: if (totalCount > 0) completedCount.toFloat() / totalCount else 0f
+    if (sectionProgress.isNaN()) {
+        sectionProgress = 0f
+    }
 
     Column(
         modifier = modifier
@@ -997,7 +1002,7 @@ fun CourseSection(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(6.dp),
-            progress = progress,
+            progress = sectionProgress,
             color = MaterialTheme.appColors.progressBarColor,
             backgroundColor = MaterialTheme.appColors.progressBarBackgroundColor
         )

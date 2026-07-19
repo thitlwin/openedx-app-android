@@ -45,7 +45,7 @@ class CourseInteractor(
     ): CourseStructure {
         val courseStructure = repository.getCourseStructure(courseId, isNeedRefresh)
         val blocks = courseStructure.blockData
-        val videoBlocks = blocks.filter { it.type == BlockType.VIDEO }
+        val videoBlocks = blocks.filter { it.isVideoBlock || it.isCloudflareStreamBlock }
         val resultBlocks = mutableListOf<Block>()
 
         videoBlocks.forEach { videoBlock ->

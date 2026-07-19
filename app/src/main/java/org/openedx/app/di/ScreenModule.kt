@@ -30,6 +30,7 @@ import org.openedx.course.presentation.progress.CourseProgressViewModel
 import org.openedx.course.presentation.section.CourseSectionViewModel
 import org.openedx.course.presentation.unit.container.CourseUnitContainerViewModel
 import org.openedx.course.presentation.unit.container.CourseViewMode
+import org.openedx.course.presentation.unit.html.HtmlUnitPresentation
 import org.openedx.course.presentation.unit.html.HtmlUnitViewModel
 import org.openedx.course.presentation.unit.video.BaseVideoViewModel
 import org.openedx.course.presentation.unit.video.EncodedVideoUnitViewModel
@@ -502,10 +503,11 @@ val screenModule = module {
             get(),
         )
     }
-    viewModel { (blockId: String, courseId: String) ->
+    viewModel { (blockId: String, courseId: String, presentation: HtmlUnitPresentation) ->
         HtmlUnitViewModel(
             blockId,
             courseId,
+            presentation,
             get(),
             get(),
             get(),

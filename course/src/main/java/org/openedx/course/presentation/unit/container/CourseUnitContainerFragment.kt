@@ -92,7 +92,8 @@ class CourseUnitContainerFragment : Fragment(R.layout.fragment_course_unit_conta
             val blocks = viewModel.getUnitBlocks()
             blocks.getOrNull(position)?.let { currentBlock ->
                 val encodedVideo = currentBlock.studentViewData?.encodedVideos
-                binding.mediaRouteButton.isVisible = currentBlock.type == BlockType.VIDEO &&
+                binding.mediaRouteButton.isVisible =
+                    (currentBlock.isVideoBlock || currentBlock.isCloudflareStreamBlock) &&
                         encodedVideo?.hasNonYoutubeVideo == true &&
                         !encodedVideo.videoUrl.endsWith(".m3u8")
             }

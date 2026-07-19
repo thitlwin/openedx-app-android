@@ -20,6 +20,7 @@ import org.openedx.foundation.presentation.BaseViewModel
 class HtmlUnitViewModel(
     private val blockId: String,
     private val courseId: String,
+    private val presentation: HtmlUnitPresentation,
     private val config: Config,
     private val edxCookieManager: AppCookieManager,
     private val networkConnection: NetworkConnection,
@@ -70,6 +71,9 @@ class HtmlUnitViewModel(
         assets.readAsText("js_injection/completions.js")?.let { jsList.add(it) }
         // Injection to fix CSS issues for Survey xBlock
         assets.readAsText("js_injection/survey_css.js")?.let { jsList.add(it) }
+        if (presentation == HtmlUnitPresentation.CLOUDFLARE_STREAM) {
+            assets.readAsText("js_injection/cloudflare_stream_css.js")?.let { jsList.add(it) }
+        }
 
         _injectJSList.value = jsList
         getXBlockProgress()

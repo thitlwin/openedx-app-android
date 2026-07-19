@@ -38,8 +38,8 @@ interface CourseApi {
                 "depth=all&" +
                 "requested_fields=contains_gated_content,show_gated_sections,special_exam_info,graded,format," +
                 "student_view_multi_device,due,completion&" +
-                "student_view_data=video,discussion&" +
-                "block_counts=video&" +
+                "student_view_data=video,discussion,cloudflare-stream&" +
+                "block_counts=video,cloudflare-stream&" +
                 "nav_depth=3"
     )
     suspend fun getCourseStructure(

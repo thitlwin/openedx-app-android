@@ -19,3 +19,6 @@ local.properties
 .venv/
 i18n/
 **/values-*/strings.xml
+
+key.properties
+*.jks

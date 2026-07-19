@@ -40,6 +40,9 @@ enum class BlockType {
     VIDEO {
         override fun isContainer() = false
     },
+    CLOUDFLARE_STREAM {
+        override fun isContainer() = false
+    },
     WORD_CLOUD {
         override fun isContainer() = false
     },
@@ -52,27 +55,23 @@ enum class BlockType {
     companion object {
         private const val PROBLEM_PRIORITY = 1
         private const val VIDEO_PRIORITY = 2
+        private const val CLOUDFLARE_STREAM_PRIORITY = 2
         private const val DISCUSSION_PRIORITY = 3
         private const val HTML_PRIORITY = 4
 
         fun getBlockType(type: String): BlockType {
-            val actualType = if (type.contains("-")) {
-                type.replace("-", "_")
-            } else {
-                type
-            }
-            return try {
-                BlockType.valueOf(actualType.uppercase())
-            } catch (e: Exception) {
-                e.printStackTrace()
-                OTHERS
-            }
+            if (type.isBlank()) return OTHERS
+            val actualType = type.replace("-", "_").uppercase()
+            // Do not use Enum.valueOf: release R8 and older APKs can lack newer constants
+            // (e.g. cloudflare-stream → CLOUDFLARE_STREAM), which throws and spams logcat.
+            return entries.find { it.name == actualType } ?: OTHERS
         }
 
         fun sortByPriority(blockTypes: List<BlockType>): List<BlockType> {
             val priorityMap = mapOf(
                 PROBLEM to PROBLEM_PRIORITY,
                 VIDEO to VIDEO_PRIORITY,
+                CLOUDFLARE_STREAM to CLOUDFLARE_STREAM_PRIORITY,
                 DISCUSSION to DISCUSSION_PRIORITY,
                 HTML to HTML_PRIORITY
             )

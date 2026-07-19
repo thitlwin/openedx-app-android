@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.Card
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.CircularProgressIndicator
@@ -60,6 +61,7 @@ import org.openedx.core.ui.theme.appColors
 import org.openedx.core.utils.EmailUtil
 import org.openedx.foundation.extension.applyDarkModeIfEnabled
 import org.openedx.foundation.extension.isEmailValid
+import org.openedx.foundation.extension.serializable
 import org.openedx.foundation.presentation.WindowSize
 import org.openedx.foundation.presentation.rememberWindowSize
 import org.openedx.foundation.presentation.windowSizeValue
@@ -69,7 +71,9 @@ class HtmlUnitFragment : Fragment() {
     private val viewModel by viewModel<HtmlUnitViewModel> {
         parametersOf(
             requireArguments().getString(ARG_BLOCK_ID, ""),
-            requireArguments().getString(ARG_COURSE_ID, "")
+            requireArguments().getString(ARG_COURSE_ID, ""),
+            requireArguments().serializable<HtmlUnitPresentation>(ARG_PRESENTATION)
+                ?: HtmlUnitPresentation.DEFAULT,
         )
     }
     private var blockUrl: String = ""
@@ -97,7 +101,9 @@ class HtmlUnitFragment : Fragment() {
                 blockUrl = blockUrl,
                 offlineUrl = offlineUrl,
                 fromDownloadedContent = fromDownloadedContent,
-                isFragmentAdded = isAdded
+                isFragmentAdded = isAdded,
+                presentation = requireArguments().serializable<HtmlUnitPresentation>(ARG_PRESENTATION)
+                    ?: HtmlUnitPresentation.DEFAULT,
             )
         }
     }
@@ -108,12 +114,14 @@ class HtmlUnitFragment : Fragment() {
         private const val ARG_BLOCK_URL = "blockUrl"
         private const val ARG_OFFLINE_URL = "offlineUrl"
         private const val ARG_LAST_MODIFIED = "lastModified"
+        private const val ARG_PRESENTATION = "presentation"
         fun newInstance(
             blockId: String,
             blockUrl: String,
             courseId: String,
             offlineUrl: String = "",
-            lastModified: String = ""
+            lastModified: String = "",
+            presentation: HtmlUnitPresentation = HtmlUnitPresentation.DEFAULT,
         ): HtmlUnitFragment {
             val fragment = HtmlUnitFragment()
             fragment.arguments = bundleOf(
@@ -121,7 +129,8 @@ class HtmlUnitFragment : Fragment() {
                 ARG_BLOCK_URL to blockUrl,
                 ARG_OFFLINE_URL to offlineUrl,
                 ARG_LAST_MODIFIED to lastModified,
-                ARG_COURSE_ID to courseId
+                ARG_COURSE_ID to courseId,
+                ARG_PRESENTATION to presentation,
             )
             return fragment
         }
@@ -135,6 +144,7 @@ fun HtmlUnitView(
     offlineUrl: String,
     fromDownloadedContent: Boolean,
     isFragmentAdded: Boolean,
+    presentation: HtmlUnitPresentation = HtmlUnitPresentation.DEFAULT,
 ) {
     OpenEdXTheme {
         val context = LocalContext.current
@@ -166,7 +176,12 @@ fun HtmlUnitView(
                 0.dp
             }
 
-        val border = if (!isSystemInDarkTheme() && !viewModel.isCourseUnitProgressEnabled) {
+        val isCloudflareStream = presentation == HtmlUnitPresentation.CLOUDFLARE_STREAM
+        val border = if (
+            !isCloudflareStream &&
+            !isSystemInDarkTheme() &&
+            !viewModel.isCourseUnitProgressEnabled
+        ) {
             Modifier.roundBorderWithoutBottom(
                 borderWidth = 2.dp,
                 cornerRadius = 30.dp
@@ -174,6 +189,9 @@ fun HtmlUnitView(
         } else {
             Modifier
         }
+
+        val contentHorizontalPadding = if (isCloudflareStream) 24.dp else 0.dp
+        val contentTopPadding = if (isCloudflareStream) 16.dp else 0.dp
 
         Surface(
             modifier = Modifier
@@ -184,39 +202,55 @@ fun HtmlUnitView(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(bottom = bottomPadding)
+                    .padding(horizontal = contentHorizontalPadding)
+                    .padding(top = contentTopPadding)
                     .then(border),
                 contentAlignment = Alignment.TopCenter
             ) {
                 if (uiState is HtmlUnitUIState.Initialization) return@Box
                 if ((uiState is HtmlUnitUIState.Error).not()) {
                     if (hasInternetConnection || fromDownloadedContent) {
-                        HTMLContentView(
-                            uiState = uiState,
-                            windowSize = windowSize,
-                            url = url,
-                            cookieManager = viewModel.cookieManager,
-                            apiHostURL = viewModel.apiHostURL,
-                            isLoading = uiState is HtmlUnitUIState.Loading,
-                            injectJSList = injectJSList,
-                            onCompletionSet = {
-                                viewModel.notifyCompletionSet()
-                            },
-                            onWebPageLoading = {
-                                viewModel.onWebPageLoading()
-                            },
-                            onWebPageLoaded = {
-                                if ((uiState is HtmlUnitUIState.Error).not()) {
-                                    viewModel.onWebPageLoaded()
-                                }
-                                if (isFragmentAdded) viewModel.setWebPageLoaded(context.assets)
-                            },
-                            onWebPageLoadError = {
-                                if (!fromDownloadedContent) viewModel.onWebPageLoadError()
-                            },
-                            saveXBlockProgress = { jsonProgress ->
-                                viewModel.saveXBlockProgress(jsonProgress)
-                            },
-                        )
+                        val webContent: @Composable () -> Unit = {
+                            HTMLContentView(
+                                uiState = uiState,
+                                windowSize = windowSize,
+                                url = url,
+                                cookieManager = viewModel.cookieManager,
+                                apiHostURL = viewModel.apiHostURL,
+                                isLoading = uiState is HtmlUnitUIState.Loading,
+                                injectJSList = injectJSList,
+                                onCompletionSet = {
+                                    viewModel.notifyCompletionSet()
+                                },
+                                onWebPageLoading = {
+                                    viewModel.onWebPageLoading()
+                                },
+                                onWebPageLoaded = {
+                                    if ((uiState is HtmlUnitUIState.Error).not()) {
+                                        viewModel.onWebPageLoaded()
+                                    }
+                                    if (isFragmentAdded) viewModel.setWebPageLoaded(context.assets)
+                                },
+                                onWebPageLoadError = {
+                                    if (!fromDownloadedContent) viewModel.onWebPageLoadError()
+                                },
+                                saveXBlockProgress = { jsonProgress ->
+                                    viewModel.saveXBlockProgress(jsonProgress)
+                                },
+                            )
+                        }
+                        if (isCloudflareStream) {
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(20.dp),
+                                elevation = 0.dp,
+                                backgroundColor = MaterialTheme.colors.surface,
+                            ) {
+                                webContent()
+                            }
+                        } else {
+                            webContent()
+                        }
                     } else {
                         viewModel.onWebPageLoadError()
                     }

@@ -8,6 +8,7 @@ import org.openedx.core.module.db.DownloadModel
 import org.openedx.course.presentation.unit.NotAvailableUnitFragment
 import org.openedx.course.presentation.unit.NotAvailableUnitType
 import org.openedx.course.presentation.unit.html.HtmlUnitFragment
+import org.openedx.course.presentation.unit.html.HtmlUnitPresentation
 import org.openedx.course.presentation.unit.video.VideoUnitFragment
 import org.openedx.course.presentation.unit.video.YoutubeVideoUnitFragment
 import org.openedx.discussion.presentation.threads.DiscussionThreadsFragment
@@ -42,6 +43,16 @@ class CourseUnitContainerAdapter(
                 createVideoFragment(block)
             }
 
+            isCloudflareStreamWebFallback(block) -> {
+                createHtmlUnitFragment(
+                    block,
+                    downloadedModel,
+                    noNetwork,
+                    offlineUrl,
+                    HtmlUnitPresentation.CLOUDFLARE_STREAM,
+                )
+            }
+
             isDiscussionBlockAvailable(block) -> {
                 createDiscussionFragment(block)
             }
@@ -65,9 +76,14 @@ class CourseUnitContainerAdapter(
     }
 
     private fun isVideoBlockAvailable(block: Block): Boolean {
-        val encodedVideos = block.studentViewData?.encodedVideos
-        val hasVideo = encodedVideos?.hasVideoUrl == true || encodedVideos?.hasYoutubeUrl == true
-        return block.isVideoBlock && hasVideo
+        return (block.isVideoBlock || block.isCloudflareStreamBlock) && block.hasPlayableVideo
+    }
+
+    /** LMS did not return signed HLS URLs; play the XBlock student view in a WebView. */
+    private fun isCloudflareStreamWebFallback(block: Block): Boolean {
+        return block.isCloudflareStreamBlock &&
+            !block.hasPlayableVideo &&
+            block.studentViewUrl.isNotEmpty()
     }
 
     private fun isDiscussionBlockAvailable(block: Block): Boolean {
@@ -89,7 +105,8 @@ class CourseUnitContainerAdapter(
         block: Block,
         downloadedModel: DownloadModel?,
         noNetwork: Boolean,
-        offlineUrl: String
+        offlineUrl: String,
+        presentation: HtmlUnitPresentation = HtmlUnitPresentation.DEFAULT,
     ): Fragment {
         val lastModified = if (downloadedModel != null && noNetwork) {
             downloadedModel.lastModified ?: ""
@@ -101,7 +118,8 @@ class CourseUnitContainerAdapter(
             block.studentViewUrl,
             viewModel.courseId,
             offlineUrl,
-            lastModified
+            lastModified,
+            presentation,
         )
     }
 

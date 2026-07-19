@@ -4,6 +4,19 @@ def themeDirectory = config.getOrDefault("THEME_DIRECTORY", "openedx")
 def firebaseConfig = config.get('FIREBASE')
 def firebaseEnabled = firebaseConfig?.getOrDefault('ENABLED', false)
 
+/** Load APPLICATION_ID for a flavor from that env's config.yaml (not the sync-time flavor). */
+def applicationIdForFlavor(String flavorName) {
+    return new org.edx.builder.ConfigHelper(rootProject.projectDir, flavorName)
+            .fetchConfig()
+            .getOrDefault("APPLICATION_ID", "org.openedx.app")
+}
+
+def keystorePropertiesFile = rootProject.file("key.properties")
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+}
+
 apply plugin: 'com.android.application'
 apply plugin: 'org.jetbrains.kotlin.android'
 apply plugin: 'kotlin-parcelize'
@@ -32,7 +45,8 @@ android {
     compileSdkVersion compile_sdk_version
 
     defaultConfig {
-        applicationId appId
+        // Overridden per productFlavor so Android Studio launch package matches the installed APK
+        applicationId "org.openedx.app"
         minSdk min_sdk_version
         targetSdk target_sdk_version
         versionCode 1
@@ -48,16 +62,19 @@ android {
     productFlavors {
         prod {
             dimension 'env'
+            applicationId applicationIdForFlavor('prod')
             setupBranchConfigFields(it)
             setupFirebaseConfigFields(it)
         }
         develop {
             dimension 'env'
+            applicationId applicationIdForFlavor('develop')
             setupBranchConfigFields(it)
             setupFirebaseConfigFields(it)
         }
         stage {
             dimension 'env'
+            applicationId applicationIdForFlavor('stage')
             setupBranchConfigFields(it)
             setupFirebaseConfigFields(it)
         }
@@ -75,10 +92,29 @@ android {
         }
     }
 
+    signingConfigs {
+        release {
+            if (keystorePropertiesFile.exists()) {
+                keyAlias keystoreProperties['keyAlias']
+                keyPassword keystoreProperties['keyPassword']
+                storePassword keystoreProperties['storePassword']
+                def storePath = keystoreProperties['storeFile']
+                storeFile rootProject.file(storePath)
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (keystorePropertiesFile.exists()) {
+                signingConfig signingConfigs.release
+            }
+            // Include native .so debug symbols in the AAB for Play Console crash/ANR analysis
+            ndk {
+                debugSymbolLevel 'SYMBOL_TABLE'
+            }
 
             if (firebaseEnabled) {
                 firebaseCrashlytics {
